@@ -7,6 +7,7 @@ import RecipeDetail from './pages/RecipeDetail.jsx'
 import Missing from './pages/Missing.jsx'
 import Scan from './pages/Scan.jsx'
 import AddItem from './pages/AddItem.jsx'
+import MealPlan from './pages/MealPlan.jsx'
 import Welcome from './pages/Welcome.jsx'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="missing" element={<Missing />} />
           <Route path="scan" element={<Scan />} />
           <Route path="add" element={<AddItem />} />
+          <Route path="plan" element={<MealPlan />} />
           <Route path="account" element={<Account />} />
           <Route path="discover" element={<ComingSoon title="Discover" message="This page is coming soon." />} />
 

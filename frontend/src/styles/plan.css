@@ -1,0 +1,330 @@
+/* Meal plan page + "Add to meal plan" picker
+ *
+ * Phone (default): one card per day. Planned meals are full-width cards; empty meals
+ *   are small "+ Breakfast" chips underneath, so a planned meal is the only big thing.
+ * Desktop (900px+): a week grid. One row per day, one column per meal in order
+ *   (Breakfast, Lunch, Dinner, Snack), headers shown once, empty cells are a quiet "+".
+ */
+
+.plan-page {
+  display: grid;
+  gap: 16px;
+}
+
+.plan-week {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---------- Phone ---------- */
+.plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.plan-row--head {
+  display: none;
+}
+.plan-row--today {
+  border-color: transparent;
+  background: var(--mint);
+}
+
+.plan-day {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 8px;
+  order: -1;
+  margin: 0;
+  color: var(--forest);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.plan-day__date {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* A planned meal */
+.plan-meal {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 72px;
+  padding: 6px 4px 6px 6px;
+}
+.plan-meal__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+}
+.plan-meal__img {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--mint);
+  font-size: 1.5rem;
+}
+.plan-meal__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.plan-meal__text {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  min-width: 0;
+}
+.plan-meal__slot {
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.plan-meal__name {
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan-meal .chip {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+/* An empty meal: a small chip on phones */
+.plan-cell--empty {
+  display: inline-flex;
+  flex: 1 1 0; /* the empty chips share one row */
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  order: 1; /* after the planned meals */
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 4px;
+  white-space: nowrap;
+  border: 1px dashed var(--track);
+  border-radius: 999px;
+  color: var(--emerald);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.plan-cell--empty:hover {
+  border-color: var(--emerald);
+}
+
+/* ---------- Desktop: week grid ---------- */
+@media (min-width: 900px) {
+  .plan-week {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+
+  .plan-row {
+    display: grid;
+    grid-template-columns: 110px repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    align-items: stretch;
+    padding: 8px 12px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .plan-row--head {
+    display: grid;
+    padding-top: 12px;
+    padding-bottom: 4px;
+    border-top: 0;
+  }
+  .plan-row--today {
+    background: var(--mint);
+  }
+  .plan-head {
+    padding-left: 4px;
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* Back to normal order so each cell lands in its meal's column */
+  .plan-day,
+  .plan-meal,
+  .plan-cell--empty {
+    order: 0;
+  }
+  .plan-day {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .plan-meal {
+    height: 72px;
+  }
+  .plan-meal__img {
+    width: 52px;
+    height: 52px;
+  }
+  /* The column header already names the meal */
+  .plan-meal__slot,
+  .plan-cell__slot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .plan-cell--empty {
+    justify-content: center;
+    height: 72px;
+    padding: 0;
+    border: 1px dashed transparent;
+    border-radius: var(--radius-sm);
+    color: var(--track);
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+  .plan-cell--empty:hover {
+    border-color: var(--emerald);
+    background: var(--card);
+    color: var(--emerald);
+  }
+  .plan-row--today .plan-cell--empty {
+    color: #a9d6b8;
+  }
+}
+
+/* ---------- "Add to meal plan" picker (recipe detail page) ---------- */
+.add-to-plan {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+.add-to-plan__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* ---------- Share a planned meal (signed-in users) ---------- */
+.plan-meal__share {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--emerald);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.plan-meal__share:hover {
+  border-color: var(--emerald);
+}
+.plan-meal__share.is-shared {
+  border-color: transparent;
+  background: var(--mint);
+}
+
+.plan-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 40, 28, 0.45);
+}
+.plan-dialog {
+  display: grid;
+  gap: 12px;
+  width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.plan-dialog h2 {
+  color: var(--forest);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.plan-dialog .share-url {
+  width: 100%;
+}
+
+/* ---------- Desktop: room for the name next to the Share / Remove buttons ---------- */
+@media (min-width: 900px) {
+  /* Photo + text on the left, the two buttons stacked in a narrow column on the right */
+  .plan-meal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-auto-flow: column;
+    align-items: center;
+    column-gap: 2px;
+    padding: 6px 4px 6px 6px;
+  }
+  .plan-meal__link {
+    grid-row: span 2;
+    gap: 8px;
+  }
+  .plan-meal__img {
+    width: 44px;
+    height: 44px;
+  }
+  /* Long names wrap to two lines instead of cutting off after one word */
+  .plan-meal__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 0.88rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .plan-meal .chip {
+    min-height: 22px;
+    padding: 0 8px;
+    font-size: 0.7rem;
+  }
+  .plan-meal__share,
+  .plan-meal .item__remove {
+    width: 26px;
+    height: 26px;
+    font-size: 0.8rem;
+  }
+  /* Guests have only the ✕: keep it centered */
+  .plan-meal .item__remove:only-of-type {
+    grid-row: span 2;
+  }
+}

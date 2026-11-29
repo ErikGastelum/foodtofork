@@ -109,6 +109,7 @@ KITCHEN = {
     "inventory": [{"barcode": "737628064502", "name": "Thai Peanut Noodle Kit", "brand": "Simply Asia", "image": None, "category": "Noodles"}],
     "grocery_list": ["Feta"],
     "saved_recipes": [{"id": "52789", "name": "Shakshuka", "thumbnail": None}],
+    "meal_plan": [{"day": "Wed", "slot": "dinner", "recipeId": "52789", "name": "Shakshuka", "thumbnail": None, "ingredients": ["Eggs", "Tomatoes"]}],
 }
 
 
@@ -117,7 +118,7 @@ def test_kitchen_saves_per_account(client):
     b = signup(client, "bob")["token"]
     assert client.put("/me/kitchen", json=KITCHEN, headers=auth(a)).status_code == 200
     assert client.get("/me/kitchen", headers=auth(a)).json() == KITCHEN
-    assert client.get("/me/kitchen", headers=auth(b)).json() == {"inventory": [], "grocery_list": [], "saved_recipes": []}
+    assert client.get("/me/kitchen", headers=auth(b)).json() == {"inventory": [], "grocery_list": [], "saved_recipes": [], "meal_plan": []}
 
 
 def test_kitchen_survives_sign_out_and_back_in(client):
@@ -132,6 +133,28 @@ def test_guest_kitchen_carried_into_new_account(client):
     token = signup(client, "dave", kitchen=KITCHEN)["token"]
     assert client.get("/me/kitchen", headers=auth(token)).json() == KITCHEN
 
+
+def test_old_kitchen_without_meal_plan_still_loads(client):
+    # Accounts made before meal plans existed have no "meal_plan" saved; they get an empty one.
+    token = signup(client, "erin")["token"]
+    with db.SessionLocal() as session:
+        user = session.query(db.User).filter_by(username="erin").one()
+        user.kitchen = {"inventory": [], "grocery_list": ["Milk"], "saved_recipes": []}
+        session.commit()
+    assert client.get("/me/kitchen", headers=auth(token)).json()["meal_plan"] == []
+
+
+@pytest.mark.parametrize("meal", [
+    {"day": "Funday", "slot": "dinner", "recipeId": "1", "name": "X"},
+    {"day": "Mon", "slot": "brunch", "recipeId": "1", "name": "X"},
+    {"day": "Mon", "slot": "dinner", "recipeId": "", "name": "X"},
+])
+
+
+def test_meal_plan_validation(client, meal):
+    token = signup(client, "frank")["token"]
+    res = client.put("/me/kitchen", json={"meal_plan": [meal]}, headers=auth(token))
+    assert res.status_code == 422
 
 def test_kitchen_item_needs_a_name(client):
     token = signup(client)["token"]

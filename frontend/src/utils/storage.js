@@ -7,6 +7,7 @@ export const KEYS = {
   grocery: 'foodtofork.grocery',
   saved: 'foodtofork.saved',
   token: 'foodtofork.token',
+  mealPlan: 'foodtofork.mealPlan',
   user: 'foodtofork.user',
   guest: 'foodtofork.guest', // "1" once someone picks "Continue as guest"
   visitorName: 'foodtofork.visitorName', // name typed on a share link, so they don't retype it
@@ -41,5 +42,6 @@ export function readGuestKitchen() {
     inventory: readList(KEYS.inventory),
     grocery_list: readList(KEYS.grocery),
     saved_recipes: readList(KEYS.saved),
+    meal_plan: readList(KEYS.mealPlan),
   }
 }

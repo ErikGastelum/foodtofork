@@ -1,4 +1,4 @@
-// Shared state: the user's inventory, grocery list and saved recipes.
+// Shared state: the user's inventory, grocery list, saved recipes and meal plan.
 //
 // Where it's kept depends on who is using the app (see AuthContext):
 //   - guest:     this browser's localStorage, exactly like v1
@@ -27,7 +27,9 @@ export function KitchenProvider({ children }) {
   const [inventory, setInventory] = useState(() => (owner === 'guest' ? readList(KEYS.inventory) : []))
   const [groceryList, setGroceryList] = useState(() => (owner === 'guest' ? readList(KEYS.grocery) : []))
   const [savedRecipes, setSavedRecipes] = useState(() => (owner === 'guest' ? readList(KEYS.saved) : []))
-  // Whose data is in the three states above right now. Saving only happens when this matches
+  // Weekly meal plan: one recipe per day + slot (see utils/mealPlan.js for the shape).
+  const [mealPlan, setMealPlan] = useState(() => (owner === 'guest' ? readList(KEYS.mealPlan) : []))
+  // Whose data is in the four states above right now. Saving only happens when this matches
   // `owner`, so one person's kitchen can never be written into someone else's storage.
   const [dataOwner, setDataOwner] = useState(owner === 'guest' ? 'guest' : 'loading')
   const [syncStatus, setSyncStatus] = useState(owner === 'guest' ? 'local' : 'loading')
@@ -49,6 +51,7 @@ export function KitchenProvider({ children }) {
       setInventory(readList(KEYS.inventory))
       setGroceryList(readList(KEYS.grocery))
       setSavedRecipes(readList(KEYS.saved))
+      setMealPlan(readList(KEYS.mealPlan))
       setDataOwner('guest')
       setSyncStatus('local')
       return undefined
@@ -57,6 +60,7 @@ export function KitchenProvider({ children }) {
     setInventory([])
     setGroceryList([])
     setSavedRecipes([])
+    setMealPlan([])
     setDataOwner('loading')
     setSyncStatus('loading')
     api
@@ -66,6 +70,7 @@ export function KitchenProvider({ children }) {
         setInventory(k.inventory)
         setGroceryList(k.grocery_list)
         setSavedRecipes(k.saved_recipes)
+        setMealPlan(k.meal_plan ?? [])
         setDataOwner(owner)
         setSyncStatus('saved')
       })
@@ -88,9 +93,10 @@ export function KitchenProvider({ children }) {
       writeJSON(KEYS.inventory, inventory)
       writeJSON(KEYS.grocery, groceryList)
       writeJSON(KEYS.saved, savedRecipes)
+      writeJSON(KEYS.mealPlan, mealPlan)
       return
     }
-    const kitchen = { inventory, grocery_list: groceryList, saved_recipes: savedRecipes }
+    const kitchen = { inventory, grocery_list: groceryList, saved_recipes: savedRecipes, meal_plan: mealPlan }
     const run = (opts) => {
       setSyncStatus('saving')
       return api
@@ -100,7 +106,7 @@ export function KitchenProvider({ children }) {
     }
     clearTimeout(pending.current?.timer)
     pending.current = { run, timer: setTimeout(() => flush(), SAVE_DELAY) }
-  }, [inventory, groceryList, savedRecipes, dataOwner, owner, flush])
+  }, [inventory, groceryList, savedRecipes, mealPlan, dataOwner, owner, flush])
 
   // 3. Don't lose the last change: save before signing out, and when the tab closes.
   useEffect(() => onBeforeSignOut(flush), [onBeforeSignOut, flush])
@@ -151,6 +157,15 @@ export function KitchenProvider({ children }) {
 
   const isSaved = useCallback((id) => savedRecipes.some((r) => r.id === id), [savedRecipes])
 
+  /** Puts a meal in its day + slot, replacing whatever was there. */
+  const addMeal = useCallback((meal) => {
+    setMealPlan((prev) => [...prev.filter((m) => !(m.day === meal.day && m.slot === meal.slot)), meal])
+  }, [])
+
+  const removeMeal = useCallback((day, slot) => {
+    setMealPlan((prev) => prev.filter((m) => !(m.day === day && m.slot === slot)))
+  }, [])
+
   const value = useMemo(
     () => ({
       inventory,
@@ -166,8 +181,11 @@ export function KitchenProvider({ children }) {
       removeFromGrocery,
       toggleSaved,
       isSaved,
+      mealPlan,
+      addMeal,
+      removeMeal,
     }),
-    [inventory, groceryList, savedRecipes, syncStatus, addItem, removeItem, loadSample, addToGrocery, removeFromGrocery, toggleSaved, isSaved],
+    [inventory, groceryList, savedRecipes, mealPlan, syncStatus, addItem, removeItem, loadSample, addToGrocery, removeFromGrocery, toggleSaved, isSaved, addMeal, removeMeal],
   )
 
   return <KitchenContext.Provider value={value}>{children}</KitchenContext.Provider>

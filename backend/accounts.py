@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from typing import Literal
 
 from db import AuthToken, User, empty_kitchen, get_db, now
 from security import hash_password, hash_token, new_token, verify_password
@@ -54,11 +55,22 @@ class SavedRecipe(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     thumbnail: str | None = None
 
+class PlannedMeal(BaseModel):
+    """One recipe in the weekly meal plan (see frontend/src/utils/mealPlan.js)."""
+
+    model_config = ConfigDict(extra="allow")
+    day: Literal["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    slot: Literal["breakfast", "lunch", "dinner", "snack"]
+    recipeId: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=200)
+    thumbnail: str | None = None
+    ingredients: list[str] = Field(default_factory=list, max_length=50)
 
 class Kitchen(BaseModel):
     inventory: list[KitchenItem] = Field(default_factory=list, max_length=500)
     grocery_list: list[str] = Field(default_factory=list, max_length=500)
     saved_recipes: list[SavedRecipe] = Field(default_factory=list, max_length=500)
+    meal_plan: list[PlannedMeal] = Field(default_factory=list, max_length=28)
 
 
 def _check_username(value: str) -> str:

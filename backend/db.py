@@ -30,7 +30,7 @@ def now() -> datetime:
 
 
 def empty_kitchen() -> dict:
-    return {"inventory": [], "grocery_list": [], "saved_recipes": []}
+    return {"inventory": [], "grocery_list": [], "saved_recipes": [], "meal_plan": []} 
 
 
 class Base(DeclarativeBase):
