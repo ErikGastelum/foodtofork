@@ -34,6 +34,7 @@ const GROUP_WORDS = {
 
 /** Returns 'Dairy' | 'Produce' | 'Pantry' for an item or a plain name. */
 export function groupOf(item) {
+  if (typeof item !== 'string' && ['Produce', 'Dairy', 'Pantry'].includes(item.category)) return item.category
   const text = (typeof item === 'string' ? item : `${item.name} ${item.category ?? ''}`).toLowerCase()
   for (const [group, words] of Object.entries(GROUP_WORDS)) {
     if (words.some((w) => text.includes(w))) return group
