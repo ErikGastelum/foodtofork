@@ -1,5 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
+import ShareMealDialog from '../components/ShareMealDialog.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useKitchen } from '../context/KitchenContext.jsx'
 import { DAYS, SLOTS, mealAt, mealStatus, today } from '../utils/mealPlan.js'
 import '../styles/plan.css'
@@ -11,10 +15,33 @@ import '../styles/plan.css'
 //   - desktop: a week grid, one row per day, one column per meal (Breakfast → Snack)
 //   - phone:   one card per day; planned meals full width, empty meals as small "+" chips
 //
+// Signed-in users get a "Share" button on each planned meal (components/ShareMealDialog.jsx),
+// which uses Jonathan's recipe sharing so family can claim the missing ingredients.
+//
 // >>> MAIKA: the weekly shopping list can read `mealPlan` from useKitchen() and use
 // mealStatus() from utils/mealPlan.js to get each meal's missing ingredients.
 export default function MealPlan() {
   const { mealPlan, inventoryNames, removeMeal } = useKitchen()
+  const { user } = useAuth()
+  const [shares, setShares] = useState({}) // recipeId -> the user's share of that recipe
+  const [sharing, setSharing] = useState(null) // the planned meal whose share dialog is open
+
+  // Which planned recipes are already shared (signed-in users only; guests can't share).
+  useEffect(() => {
+    if (!user) {
+      setShares({})
+      return undefined
+    }
+    let cancelled = false
+    api
+      .myShares()
+      .then((list) => !cancelled && setShares(Object.fromEntries(list.map((s) => [s.recipe.id, s]))))
+      .catch(() => {}) // sharing is extra: the plan still works without it
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
   const now = today()
   const dates = weekDates()
 
@@ -80,6 +107,17 @@ export default function MealPlan() {
                           </span>
                         </span>
                       </Link>
+                      {user && (
+                        <button
+                          type="button"
+                          className={'plan-meal__share' + (shares[meal.recipeId] ? ' is-shared' : '')}
+                          aria-label={`${shares[meal.recipeId] ? 'Shared' : 'Share'} ${meal.name} with family`}
+                          title={shares[meal.recipeId] ? 'Shared with family' : 'Share with family'}
+                          onClick={() => setSharing(meal)}
+                        >
+                          {shares[meal.recipeId] ? '✓' : '↗'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="item__remove"
@@ -96,6 +134,15 @@ export default function MealPlan() {
           })}
         </div>
       </div>
+
+      {sharing && (
+        <ShareMealDialog
+          meal={sharing}
+          share={shares[sharing.recipeId]}
+          onShared={(share) => setShares((prev) => ({ ...prev, [share.recipe.id]: share }))}
+          onClose={() => setSharing(null)}
+        />
+      )}
     </>
   )
 }
